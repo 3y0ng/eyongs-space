@@ -6,11 +6,14 @@ import '@fontsource/schibsted-grotesk/latin-600.css';
 import '@fontsource/schibsted-grotesk/latin-800.css';
 import './style.css';
 import '../reading.css';
+import './plain.css';
+import { followMap } from './plain.js';
 import photo from '../assets/eyong-shanghai.jpg';
 import { places, hello } from './data.ts';
 import { subscribe } from '../lib/subscribe.ts';
 import { buildTown, person, dog, bendU } from './town.js';
 import { postMaterial, PALETTES } from './post.js';
+import { createGame, GW, GH } from './game.js';
 
 const $ = (id) => document.getElementById(id);
 places.find((p) => p.id === 'house').photo = photo;
@@ -18,7 +21,8 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 // The plain page is written into the HTML by site.ts, so it works before (and without) any of this.
-function plain(on) { $('plain').hidden = !on; if (on) $('plain').querySelector('button:not([hidden])')?.focus({ preventScroll: true }); }
+const lookAtMap = followMap($('plain'));
+function plain(on) { $('plain').hidden = !on; if (!on) return; $('plain').querySelector('img').loading = 'eager'; lookAtMap(); $('plain').querySelector('button:not([hidden])')?.focus({ preventScroll: true }); }
 $('news').addEventListener('submit', async (e) => {
   e.preventDefault(); const f = e.target, b = f.querySelector('button'), out = f.querySelector('output'); b.disabled = true;
   const ok = await subscribe(f.email.value); b.disabled = false; if (ok) f.reset(); out.textContent = ok ? 'Thanks for subscribing.' : 'That didn\'t go through. Please try again.';
@@ -47,7 +51,7 @@ const read = () => { const o = { ...base, ...PRESETS['Treehouse dusk'] }; const 
 let look = read();
 const isDefault = () => { const d = { ...base, ...PRESETS['Treehouse dusk'] }; return Object.keys(base).every((k) => d[k] === look[k]); };
 const hashOf = () => '#' + new URLSearchParams(Object.entries(look).filter(([k, v]) => v !== base[k] || k === 'camera')).toString();
-const save = () => history.replaceState(null, '', isDefault() ? location.pathname + location.search : hashOf());
+const save = () => game.on || history.replaceState(null, '', isDefault() ? location.pathname + location.search : hashOf());
 
 // ---------- scene ----------
 const canvas = $('c');
@@ -75,6 +79,13 @@ const me = person(scene, { hair: '#7a4a2f', skin: '#eab98c', top: '#ff5d3a', leg
 const eyong = person(scene, { hair: '#17131c', skin: '#f0c49a', top: '#fffdf5', legs: '#2b2333' });
 eyong.g.position.set(hello.x, 0, hello.z);
 const mikey = dog(scene); mikey.g.position.set(-1, 0, 18);
+
+// ---------- the cartridge hunt ----------
+const keep = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+const list = keep.get('cartridges', []), found = new Set(places.map((p) => p.id).filter((id) => Array.isArray(list) && list.includes(id)));
+if (import.meta.env.DEV && new URLSearchParams(location.search).has('unlock')) places.forEach((p) => found.add(p.id)); // skips the hunt while testing
+const all = () => found.size === places.length, curilo = places.find((p) => p.id === 'curilo');
+const game = createGame(town.screen.tex, +keep.get('tables-best', 0) || 0);
 const P = { x: 0, z: 17, yaw: Math.PI, cam: 0, pitch: 0.02, moving: false, trail: [] };
 
 const persp = new THREE.PerspectiveCamera(50, 1, 0.08, 400), ortho = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 300);
@@ -82,18 +93,19 @@ let cam = persp, rt = null, W = 0, HH = 0;
 const post = postMaterial(), postScene = new THREE.Scene(), postCam = new THREE.Camera();
 const tri = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), post); tri.frustumCulled = false; postScene.add(tri);
 
-const V = { w: 1, h: 1, con: false, rot: false, turn: false }, tryout = new URLSearchParams(location.search).has('console');
+const V = { w: 1, h: 1, con: false, rot: false, turn: false }, touch = matchMedia('(pointer: coarse)');
 let forced = false;
-// Phones and tablets become a console. Held upright they get asked to turn; if the phone's rotation is
+// The page is a console everywhere, except in a desktop window too narrow to fit one. Phones held upright get asked to turn; if the phone's rotation is
 // locked, the shell is drawn sideways instead, so turning the phone by hand still works.
 function layout() {
   const w = innerWidth, h = innerHeight, tall = h > w, root = document.documentElement;
-  V.con = tryout || matchMedia('(pointer: coarse)').matches; V.rot = V.con && tall && forced; V.turn = V.con && tall && !forced;
+  const desk = !touch.matches; V.con = !desk || (w >= 760 && w > h * 1.15); V.rot = V.con && tall && forced; V.turn = V.con && tall && !forced; V.touch = !desk;
   root.classList.toggle('console', V.con); root.classList.toggle('rotated', V.rot); $('turn').hidden = !V.turn;
-  let cw = V.rot ? h : w, ch = V.rot ? w : h; const big = V.con && !V.rot && (cw > 1000 || ch > 520); root.classList.toggle('tryout', big);
-  if (big) { const k = Math.min(cw / 844, ch / 390, 1.7); cw = Math.round(844 * k); ch = Math.round(390 * k); }
+  let cw = V.rot ? h : w, ch = V.rot ? w : h; const big = V.con && !V.rot && (desk || cw > 1000 || ch > 520); root.classList.toggle('table', big); root.classList.toggle('desk', V.con && desk);
+  if (big && desk) { cw = w - 48; ch = Math.min(h - 56, cw / 1.95); cw = Math.min(cw, ch * 2.1); } // as big as the window allows, so the town keeps most of it
+  else if (big) { const k = Math.min(cw / 844, ch / 390, 1.7); cw = Math.round(844 * k); ch = Math.round(390 * k); }
   const cs = getComputedStyle($('safe')), px = (v) => parseFloat(v) || 0, sL = big ? 0 : V.rot ? px(cs.paddingTop) : px(cs.paddingLeft), sR = big ? 0 : V.rot ? px(cs.paddingBottom) : px(cs.paddingRight);
-  const side = Math.min(ch * 0.44, cw * 0.225), u = Math.min(ch, side / 0.42) / 100; // --u shrinks with the side panels on squarer screens
+  const side = desk ? ch * 0.3 : Math.min(ch * 0.44, cw * 0.225), u = Math.min(ch, side / 0.42) / 100; // --u shrinks with the side panels on squarer screens
   for (const [k, v] of Object.entries({ cw, ch, sl: side + sL * 0.7, sr: side + sR * 0.7, u, safeL: sL * 0.7, safeR: sR * 0.7 })) root.style.setProperty('--' + k, v + 'px');
 }
 // Pointer position inside an element, whichever way round the shell is drawn.
@@ -130,19 +142,25 @@ const pad = { x: 0, y: 0 }, aim = { x: 0, y: 0 }; let goal = null, near = null, 
 addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey || !$('plain').hidden) { if (e.key === 'Escape') plain(false); return; }
   const k = e.key.toLowerCase(), t = e.target;
-  if (k === 'escape') { if (open) return close(); $('map').hidden = true; $('mapBtn').setAttribute('aria-expanded', false); return toggleLook(false); }
+  if (game.on && (k === 'escape' || KEY[k])) { e.preventDefault(); if (k === 'escape') return quitGame(); if (e.repeat) return; const v = { u: [0, -1], d: [0, 1], l: [-1, 0], r: [1, 0] }[KEY[k]]; rock(...v); return played(game.pick(...v)); }
+  if (k === 'escape') { $('bB').classList.add('down'); if (open) return close(); $('map').hidden = true; $('mapBtn').setAttribute('aria-expanded', false); return toggleLook(false); }
   if (t.matches?.('input')) return;
-  if (KEY[k]) { keys.add(k); goal = null; e.preventDefault(); if (open) close(); }
-  if ((k === 'enter' || k === ' ' || k === 'e') && !t.matches?.('button,a')) { e.preventDefault(); act(); }
+  if (V.con && menu() && k.startsWith('arrow')) { e.preventDefault(); rock(...{ u: [0, -1], d: [0, 1], l: [-1, 0], r: [1, 0] }[KEY[k]]); return moveSel(...{ u: [0, -1], d: [0, 1], l: [-1, 0], r: [1, 0] }[KEY[k]]); }
+  if (KEY[k]) { keys.add(k); goal = null; e.preventDefault(); walkOff(); return rockKeys(); }
+  const b = k === 'enter' || k === ' ' || k === 'e' ? 'bA' : { x: 'bX', c: 'bY', m: 'bStart', l: 'bSelect' }[k];
+  if (!b || e.repeat || (b === 'bA' && t.matches?.('button,a'))) return;
+  e.preventDefault(); $(b).classList.add('down'); $(b).click();
 });
-addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase())); addEventListener('blur', () => keys.clear());
+const letGo = () => { for (const b of document.querySelectorAll('.side .down')) b.classList.remove('down'); rockKeys(); };
+const rockKeys = () => rock((has('r') ? 1 : 0) - (has('l') ? 1 : 0), (has('d') ? 1 : 0) - (has('u') ? 1 : 0)); // the d-pad on screen moves with the keyboard
+addEventListener('keyup', (e) => { keys.delete(e.key.toLowerCase()); letGo(); }); addEventListener('blur', () => { keys.clear(); letGo(); });
 let drag = null;
 canvas.addEventListener('pointerdown', (e) => { const q = local(e, canvas); drag = { x: q.x, y: q.y, m: 0 }; canvas.setPointerCapture(e.pointerId); document.activeElement?.blur?.(); });
 canvas.addEventListener('pointermove', (e) => {
   if (!drag) return; const q = local(e, canvas), dx = q.x - drag.x, dy = q.y - drag.y; drag.x = q.x; drag.y = q.y; drag.m += Math.abs(dx) + Math.abs(dy);
-  if (drag.m > 6 && cam === persp) { P.cam -= dx * 0.005; P.held = 1.5; P.pitch = clamp(P.pitch - dy * 0.003, -0.5, 0.7); }
+  if (drag.m > 6 && cam === persp && !game.on) { P.cam -= dx * 0.005; P.held = 1.5; P.pitch = clamp(P.pitch - dy * 0.003, -0.5, 0.7); }
 });
-canvas.addEventListener('pointerup', (e) => { if (drag && drag.m <= 6 && look.camera !== 'first person') walkTo(drag.x, drag.y); drag = null; });
+canvas.addEventListener('pointerup', (e) => { if (drag && game.on) tapGame(drag.x, drag.y); else if (drag && drag.m <= 6 && look.camera !== 'first person') walkTo(drag.x, drag.y); drag = null; });
 function walkTo(cx, cy) { // tap the ground to walk there (ignores lens distortion, which is close enough)
   const r = new THREE.Raycaster(); r.setFromCamera(new THREE.Vector2(cx / V.w * 2 - 1, 1 - cy / V.h * 2), cam);
   const v = r.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), new THREE.Vector3()); if (v) { goal = { x: v.x, z: v.z, t: 0 }; if (open) close(); }
@@ -150,7 +168,7 @@ function walkTo(cx, cy) { // tap the ground to walk there (ignores lens distorti
 
 // ---------- the console's buttons ----------
 const buzz = () => navigator.vibrate?.(8), sticks = { L: { x: 0, y: 0 }, D: { x: 0, y: 0 } };
-const blend = () => { pad.x = clamp(sticks.L.x + sticks.D.x, -1, 1); pad.y = clamp(sticks.L.y + sticks.D.y, -1, 1); if (pad.x || pad.y) { goal = null; if (open) close(); } };
+const blend = () => { pad.x = clamp(sticks.L.x + sticks.D.x, -1, 1); pad.y = clamp(sticks.L.y + sticks.D.y, -1, 1); if (pad.x || pad.y) { goal = null; walkOff(); } };
 function hold(el, move, up) { // one finger per control, so both thumbs work at once
   let id = null; const end = (e) => { if (e.pointerId === id) { id = null; up(); } };
   el.addEventListener('pointerdown', (e) => { if (id !== null) return; id = e.pointerId; try { el.setPointerCapture(id); } catch {} e.preventDefault(); move(e, true); });
@@ -177,17 +195,18 @@ let dir = ''; const rock = (x, y) => { $('dpad').style.setProperty('--tx', x); $
 hold($('dpad'), (e) => {
   const q = local(e, $('dpad')), x = q.x / q.w - 0.5, y = q.y / q.h - 0.5; if (Math.hypot(x, y) < 0.09) return;
   const h = Math.abs(x) > Math.abs(y), dx = h ? Math.sign(x) : 0, dy = h ? 0 : Math.sign(y), k = dx + ',' + dy; if (k === dir) return; dir = k; buzz(); rock(dx, dy);
+  if (game.on) return played(game.pick(dx, dy));
   if (menu()) return moveSel(dx, dy); sticks.D = { x: dx, y: dy }; blend();
 }, () => { dir = ''; rock(0, 0); sticks.D = { x: 0, y: 0 }; blend(); });
-const press = (id, fn) => { const el = $(id); hold(el, (e, first) => { if (first) { el.classList.add('down'); buzz(); } }, () => el.classList.remove('down')); el.addEventListener('click', fn); };
+const press = (id, fn) => { const el = $(id); hold(el, (e, first) => { if (first) { el.classList.add('down'); buzz(); } }, () => el.classList.remove('down')); el.addEventListener('click', (e) => { fn(); if (e.detail) el.blur(); }); };
 const showMap = (on) => { $('map').hidden = !on; $('mapBtn').setAttribute('aria-expanded', on); };
 let hop = 0;
-press('bA', () => { const m = menu(); if (!m) act(); else if (m.contains(sel)) sel.click(); else moveSel(0, 0); });
-press('bB', () => { if (menu()) { showMap(false); toggleLook(false); } else if (open) close(); });
-press('bX', () => { if (!hop) hop = 1; });
-press('bY', () => { look.camera = OPTS.camera[(OPTS.camera.indexOf(look.camera) + 1) % OPTS.camera.length]; snapCam = true; applyLook(); });
-press('bStart', () => { const on = $('map').hidden; toggleLook(false); if (open) close(); showMap(on); if (on) pick($('map').querySelector('button')); });
-press('bSelect', () => { const on = $('look').hidden; showMap(false); if (open) close(); toggleLook(on); if (on) pick($('look').querySelector('button')); });
+press('bA', () => { if (game.on) return played(game.pick(1, 0)); const m = menu(); if (!m) act(); else if (m.contains(sel)) sel.click(); else moveSel(0, 0); });
+press('bB', () => { if (game.on) return played(game.pick(0, 1)); if (menu()) { showMap(false); toggleLook(false); } else if (open) close(); });
+press('bX', () => { if (game.on) return played(game.pick(0, -1)); if (!hop) hop = 1; });
+press('bY', () => { if (game.on) return played(game.pick(-1, 0)); look.camera = OPTS.camera[(OPTS.camera.indexOf(look.camera) + 1) % OPTS.camera.length]; snapCam = true; applyLook(); });
+press('bStart', () => { if (game.on) return quitGame(); const on = $('map').hidden; toggleLook(false); if (open) close(); showMap(on); if (on) pick($('map').querySelector('button')); });
+press('bSelect', () => { if (game.on) return; const on = $('look').hidden; showMap(false); if (open) close(); toggleLook(on); if (on) pick($('look').querySelector('button')); });
 // Phone browsers keep their bars unless a tap asks for full screen. Android allows it. iPhones mostly don't,
 // so there the button explains the home screen way, which opens without any bars.
 const root = document.documentElement, isFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
@@ -204,20 +223,44 @@ $('force').onclick = async () => { // Android can turn itself in full screen; iP
   forced = true; snapCam = true; resize();
 };
 $('turnPlain').onclick = () => plain(true);
-addEventListener('contextmenu', (e) => { if (V.con) e.preventDefault(); });
-const act = () => { if (open) close(); else if (near) show(near); };
+addEventListener('contextmenu', (e) => { if (V.touch) e.preventDefault(); });
+const act = () => { if (open && all() && (open.play || open === curilo)) startGame(); else if (open) close(); else if (near) show(near); };
 $('prompt').onclick = act;
+
+// Walking away closes a message, except in the moment after the last cartridge, when you're still running.
+let stay = 0; const walkOff = () => { if (open && T > stay) close(); };
+const cart = (on) => `<i class="cart${on ? ' on' : ''}" aria-hidden="true"></i>`;
+function drawCount() {
+  $('count').innerHTML = all() ? `${cart(true)}Play` : `${cart(true)}${found.size}/${places.length}`; $('count').setAttribute('aria-label', all() ? 'Play the times tables game' : `${found.size} of ${places.length} cartridges found. Open the list of places`);
+  $('map').innerHTML = [hello, ...places].map((p, i) => `<button data-i="${i}"${p !== hello ? ` aria-label="${esc(p.name)}, cartridge ${found.has(p.id) ? 'found' : 'not found yet'}"` : ''}>${p !== hello ? cart(found.has(p.id)) : ''}${esc(p.name)}</button>`).join('');
+  for (const c of town.carts) if (found.has(c.id) && !c.pop) c.g.visible = false; town.screen.ready = all();
+}
+let toastT; const toast = (s) => { $('toast').textContent = s; $('toast').classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => $('toast').classList.remove('on'), 2600); };
+function collect(c) {
+  found.add(c.id); c.pop = 0.001; keep.set('cartridges', [...found]); drawCount(); navigator.vibrate?.(30); if (!hop) hop = 1; const n = places.length - found.size;
+  if (n) return toast(`Cartridge ${found.size} of ${places.length}: ${places.find((p) => p.id === c.id).name}`);
+  stay = T + 2; goal = null; showMap(false); toggleLook(false); show({ id: 'all', name: 'You found all 12 cartridges', when: '', text: 'They fit the big Curilo Pocket up the path. It has a times tables game on it now, and you have 30 seconds.', facts: [], play: true });
+}
+let mine = null; // the visitor's own look, put back after the game
+function startGame() {
+  if (open !== curilo) goTo(curilo); close(); showMap(false); toggleLook(false); keys.clear(); goal = null;
+  game.open(); mine = look; look = { ...base, light: mine.light, pixels: 'fine' }; town.screen.busy = true; document.body.classList.add('playing'); $('quit').hidden = false; applyLook(); snapCam = mine.camera !== 'follow';
+}
+function quitGame() { if (!game.on) return; game.stop(); town.screen.busy = false; look = mine; document.body.classList.remove('playing'); $('quit').hidden = true; snapCam = true; applyLook(); near = curilo; }
+const played = (r) => { if (r === 'leave') quitGame(); else if (r === 'done') keep.set('tables-best', game.best); };
+function tapGame(x, y) { const r = new THREE.Raycaster(); r.setFromCamera(new THREE.Vector2(x / V.w * 2 - 1, 1 - y / V.h * 2), persp); const h = r.intersectObject(town.screen.mesh)[0]; if (h) played(game.tap(h.uv.x * GW, (1 - h.uv.y) * GH)); }
+$('quit').onclick = quitGame; $('count').onclick = () => all() ? startGame() : showMap($('map').hidden);
 
 function show(p) {
   open = p; $('prompt').hidden = true; document.body.classList.add('talking');
-  $('talk').innerHTML = `${p.photo ? `<img src="${p.photo}" alt="E-Yong sitting on the Bund in Shanghai at night">` : ''}<div class="body"><h1>${esc(p.name)}${p.when ? `<small>${esc(p.when)}</small>` : ''}</h1><p>${esc(p.text)}</p>${p.facts.length ? `<dl>${p.facts.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>` : ''}${p.link ? `<a class="go" href="${p.link[1]}" ${p.link[1].startsWith("/") ? "" : 'target="_blank" rel="noopener"'}>${esc(p.link[0])}</a>` : ''}</div><button class="x" aria-label="Close">X</button>`;
-  $('talk').hidden = false; $('talk').querySelector('.x').onclick = close;
+  $('talk').innerHTML = `${p.photo ? `<img src="${p.photo}" alt="E-Yong sitting on the Bund in Shanghai at night">` : ''}<div class="body"><h1>${esc(p.name)}${p.when ? `<small>${esc(p.when)}</small>` : ''}</h1><p>${esc(p.text)}</p>${p.facts.length ? `<dl>${p.facts.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>` : ''}${p.link ? `<a class="go" href="${p.link[1]}" ${p.link[1].startsWith("/") ? "" : 'target="_blank" rel="noopener"'}>${esc(p.link[0])}</a>` : ''}${all() && (p.play || p === curilo) ? '<button class="go play">Play the times tables game</button>' : ''}${p.cart && !all() ? `<p class="hunt">${cart(found.has(p.id))}${found.has(p.id) ? 'Cartridge found' : 'There\'s a cartridge hidden nearby'}</p>` : ''}</div><button class="x" aria-label="Close">X</button>`;
+  $('talk').hidden = false; $('talk').querySelector('.x').onclick = close; $('talk').querySelector('.play')?.addEventListener('click', startGame);
 }
 function close() { open = null; $('talk').hidden = true; document.body.classList.remove('talking'); }
 function goTo(p) { const d = p.door || { x: p.x - 1.6, z: p.z }; P.x = d.x; P.z = d.z; P.yaw = p.door ? Math.PI : Math.PI / 2; P.cam = p.door ? 0 : -Math.PI / 2; P.pitch = look.camera === 'first person' && p.h > 6 ? 0.25 : 0.02; if (look.camera === 'first person' && p.door) { P.z += Math.min(5, p.h * 0.6); if (!town.free(P.x, P.z)) P.z = d.z; } mikey.g.position.set(P.x + 1, 0, P.z + 0.8); P.trail = []; goal = null; snapCam = true; near = p; show(p); }
 
 // ---------- panels ----------
-$('map').innerHTML = [hello, ...places].map((p, i) => `<button data-i="${i}">${esc(p.name)}</button>`).join('');
+drawCount();
 $('map').onclick = (e) => { const b = e.target.closest('button'); if (b) { $('map').hidden = true; $('mapBtn').setAttribute('aria-expanded', false); goTo([hello, ...places][b.dataset.i]); } };
 $('mapBtn').onclick = () => { $('map').hidden = !$('map').hidden; $('mapBtn').setAttribute('aria-expanded', !$('map').hidden); };
 const toggleLook = (on) => { $('look').hidden = !on; document.body.classList.toggle('looking', on); $('lookBtn').setAttribute('aria-expanded', on); };
@@ -248,8 +291,15 @@ let last = performance.now(), T = 0, snapCam = true, walkT = 0; const camPos = n
 const turn = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
 const has = (d) => [...keys].some((k) => KEY[k] === d);
 
+function playStep(dt) { // the camera flies up to the big screen and stays there
+  played(game.step(dt)); for (const f of town.anim) f(T);
+  const k = snapCam ? 1 : 1 - Math.exp(-dt * 5), asp = V.w / V.h, y = town.screen.mesh.position.y; snapCam = false;
+  camPos.lerp(t1.set(0, y, town.screen.mesh.position.z + Math.max(3.15, 4.4 / asp) / Math.tan(26 * Math.PI / 180)), k); camAim.lerp(t1.set(0, y, town.screen.mesh.position.z), k);
+  persp.position.copy(camPos); persp.lookAt(camAim); Object.assign(persp, { fov: 52, aspect: asp, near: 1.6 }); persp.clearViewOffset(); persp.updateProjectionMatrix(); persp.updateMatrixWorld();
+  const u = post.uniforms; u.hv.value = 26 * Math.PI / 180; u.time.value = T; u.near.value = persp.near; u.far.value = persp.far; sky.position.copy(persp.position);
+}
 function step(dt) {
-  T += dt; let ix = (has('r') ? 1 : 0) - (has('l') ? 1 : 0) + pad.x, iz = (has('d') ? 1 : 0) - (has('u') ? 1 : 0) + pad.y, vx = 0, vz = 0; const first = look.camera === 'first person';
+  T += dt; if (game.on) return playStep(dt); let ix = (has('r') ? 1 : 0) - (has('l') ? 1 : 0) + pad.x, iz = (has('d') ? 1 : 0) - (has('u') ? 1 : 0) + pad.y, vx = 0, vz = 0; const first = look.camera === 'first person';
   if (first && (keys.has('arrowleft') || keys.has('arrowright') || Math.abs(pad.x) > 0.2)) { P.cam -= ((keys.has('arrowright') ? 1 : 0) - (keys.has('arrowleft') ? 1 : 0) + pad.x) * dt * 2.3; ix = (keys.has('d') ? 1 : 0) - (keys.has('a') ? 1 : 0); }
   if (aim.x || aim.y) { P.cam -= aim.x * Math.abs(aim.x) * dt * 2.8; P.pitch = clamp(P.pitch - aim.y * dt * 0.9, -0.5, 0.7); P.held = 1.5; }
   if (look.camera === 'overhead' && ix && iz) { if (Math.abs(ix) > Math.abs(iz) || P.axis === 'x') { iz = 0; } else ix = 0; } else P.axis = ix ? 'z' : 'x'; // four-way steps, newest key wins
@@ -271,6 +321,10 @@ function step(dt) {
   mikey.walk(T, run);
   eyong.g.rotation.y = turn(eyong.g.rotation.y, Math.atan2(P.x - hello.x, P.z - hello.z), 1 - Math.exp(-dt * 5)); eyong.g.position.y = Math.abs(Math.sin(T * 2.2)) * 0.03;
   for (const f of town.anim) f(T);
+  for (const c of town.carts) {
+    if (c.pop) { c.pop += dt * 1.8; c.g.position.y = 0.5 + c.pop * 2.2; c.g.rotation.y += dt * 16; c.g.scale.setScalar(Math.max(0.01, 1.3 - c.pop * 1.3)); if (c.pop >= 1) { c.pop = 0; c.g.visible = false; } }
+    else if (c.g.visible) { c.g.position.y = 0.5 + Math.sin(T * 2.4 + c.x) * 0.12; c.g.rotation.y = T * 1.6 + c.x; if (!found.has(c.id) && Math.hypot(P.x - c.x, P.z - c.z) < 1.25) collect(c); }
+  }
 
   near = null; let bd = 2.6; for (const p of places) { const d = Math.max(Math.abs(P.x - p.door.x) - p.w * 0.28, 0) + Math.abs(P.z - p.door.z); const lim = first ? 5.5 : 2.6; if (d < Math.min(lim, near ? bd : 99)) { bd = d; near = p; } }
   if (Math.hypot(P.x - hello.x, P.z - hello.z) < 2.4) near = hello;
@@ -306,6 +360,12 @@ const snapless = (a, b, dt) => a === undefined ? b : a + (b - a) * (1 - Math.exp
 let frames = 0, ft = 0;
 function draw() { renderer.setRenderTarget(rt); renderer.clear(); renderer.render(scene, cam); renderer.setRenderTarget(null); renderer.render(postScene, postCam); }
 function loop(now) { const dt = Math.min(0.05, (now - last) / 1000); last = now; frames++; ft += dt; if (ft > 1) { window.__fps = Math.round(frames / ft); frames = ft = 0; } if ($('plain').hidden && !V.turn) { step(dt); draw(); } requestAnimationFrame(loop); }
-addEventListener('resize', resize); addEventListener('hashchange', () => { look = read(); snapCam = true; applyLook(); });
+addEventListener('resize', resize); addEventListener('hashchange', () => { quitGame(); look = read(); snapCam = true; applyLook(); });
 applyLook(); show(hello); requestAnimationFrame(loop);
-if (import.meta.env.DEV) window.__town = { V, mikey, P, goTo, places, set: (o) => { look = { ...base, ...o }; snapCam = true; applyLook(); }, PRESETS, step, draw, close, town };
+// Development only: a clean picture of the town from any camera, used to make the images in the plain page.
+const shot = (c, w, h) => {
+  const u = post.uniforms; renderer.setPixelRatio(1); renderer.setSize(w, h, false); rt.setSize(w, h); u.res.value.set(w, h); u.outRes.value.set(w, h); u.aspect.value = w / h; u.persp.value = c.isPerspectiveCamera ? 1 : 0; u.near.value = c.near; u.far.value = c.far; if (c.isPerspectiveCamera) u.hv.value = c.fov * Math.PI / 360;
+  c.updateProjectionMatrix(); c.updateMatrixWorld(); sky.position.copy(c.position); const keep = cam; cam = c; draw(); cam = keep;
+  return new Promise((r) => canvas.toBlob((b) => { applyLook(); r(b); }, 'image/png'));
+};
+if (import.meta.env.DEV) window.__town = { THREE, scene, me, eyong, sun, shot, V, mikey, P, goTo, places, set: (o) => { look = { ...base, ...o }; snapCam = true; applyLook(); }, PRESETS, step, draw, close, town, game, found, startGame, quitGame };

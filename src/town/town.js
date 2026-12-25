@@ -1,5 +1,6 @@
 // Builds the town: ground, buildings, trees, people. Everything static is merged into a few meshes.
 import * as THREE from 'three';
+import { GW, GH } from './game.js';
 
 export const W = 76, H = 60, TILE = 16; // tiles across, tiles deep, texture pixels per tile
 const rnd = (() => { let s = 7; return () => ((s = (s * 16807) % 2147483647) / 2147483647); })();
@@ -104,7 +105,7 @@ function sign(scene, text, x, y, z, bg = '#fff6e0', fg = '#1a1423', size = 1.25)
 
 // ---------- the town ----------
 export function buildTown(scene, places) {
-  const b = new Bucket(), glow = new Bucket(), anim = [];
+  const b = new Bucket(), glow = new Bucket(), anim = [], screen = { busy: false, ready: false };
   const solid = new Float32Array(W * H); // height of whatever blocks each tile, 0 when walkable
   const idx = (x, z) => { const i = Math.floor(x + W / 2), j = Math.floor(z + H / 2); return i < 0 || j < 0 || i >= W || j >= H ? -1 : j * W + i; };
   const block = (x, z, w, d, h) => {
@@ -162,10 +163,11 @@ export function buildTown(scene, places) {
       box(b, x - 5.6, 9.2, z, 3.2, 0.5, d * 0.7, '#dcd6cb'); box(b, x + 5.6, 9.2, z, 3.2, 0.5, d * 0.7, '#dcd6cb'); // shoulder buttons
       box(b, x, 2.75, f, 8.6, 6.1, 0.2, '#1a1423');
       const icons = ['#ff8b6b', '#ffc93c', '#57c84d', '#3d7dff', '#b37bff', '#ff7fc0', '#3fc7c0', '#ffa93c'];
-      const tex = canvasTex(128, 88, () => {});
-      plane(scene, tex, x, 5.8, f + 0.14, 8, 5.5, true);
+      const tex = screen.tex = canvasTex(GW, GH, () => {}); // the game draws here at full size, everything else at half
+      screen.mesh = plane(scene, tex, x, 5.8, f + 0.14, 8, 5.5, true);
       anim.push((t) => { // little home screen, and every few seconds a game
-        const { g, w, h } = tex.userData, k = Math.floor(t * 6); if (tex.userData.k === k) return; tex.userData.k = k;
+        if (screen.busy) return; const { g } = tex.userData, w = GW / 2, h = GH / 2, k = Math.floor(t * 6); if (tex.userData.k === k) return; tex.userData.k = k;
+        g.setTransform(2, 0, 0, 2, 0, 0); g.textAlign = 'left'; g.textBaseline = 'alphabetic';
         if (t % 12 < 6) {
           g.fillStyle = '#5a55d6'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.font = '20px "Jersey 10"'; g.fillText('Curilo', 8, 17);
           const sel = Math.floor(t * 1.5) % 8;
@@ -173,9 +175,9 @@ export function buildTown(scene, places) {
         } else {
           g.fillStyle = '#8fd3ff'; g.fillRect(0, 0, w, h); g.fillStyle = '#57c84d'; g.fillRect(0, 66, w, 22); g.fillStyle = '#3a9a3a'; g.fillRect(0, 66, w, 3);
           const X = ((t * 26) % 150) - 12, Y = 54 - Math.abs(Math.sin(t * 4)) * 22; g.fillStyle = '#ff5d3a'; g.fillRect(X, Y, 11, 12); g.fillStyle = '#1a1423'; g.fillRect(X + 7, Y + 3, 2, 3);
-          g.fillStyle = '#ffc93c'; for (let i = 0; i < 4; i++) g.fillRect(20 + i * 30, 34 + ((i * 7) % 12), 6, 6); g.fillStyle = '#1a1423'; g.font = '20px "Jersey 10"'; g.fillText('7 x 8 = ?', 36, 18);
+          g.fillStyle = '#ffc93c'; for (let i = 0; i < 4; i++) g.fillRect(20 + i * 30, 34 + ((i * 7) % 12), 6, 6); g.fillStyle = '#1a1423'; g.font = '20px "Jersey 10"'; g.fillText(screen.ready ? 'Press A to play' : '7 x 8 = ?', screen.ready ? 16 : 36, 18);
         }
-        tex.needsUpdate = true;
+        g.setTransform(1, 0, 0, 1, 0, 0); tex.needsUpdate = true;
       });
       const L = x - 6.35, R = x + 6.35;
       box(b, L, 6.0, f + 0.15, 2.4, 0.85, 0.35, '#dcd6cb'); box(b, L, 5.22, f + 0.15, 0.85, 2.4, 0.35, '#dcd6cb');
@@ -264,23 +266,43 @@ export function buildTown(scene, places) {
       beam.geometry.translate(0, -5.5, 0); beam.geometry.rotateZ(Math.PI / 2); beam.position.set(x, 7.4, z); beam.frustumCulled = false; scene.add(beam); anim.push((t) => { beam.rotation.y = t * 0.7; });
       sign(scene, 'GIVEMAP', x, 3.2, z + 2.0);
     },
-    pyreel({ x, z }) { // an old billboard, paper peeling
-      for (const s of [-2.2, 2.2]) box(b, x + s, 0, z, 0.3, 2.2, 0.3, '#6b5a55'); box(b, x, 1.9, z, 6, 3, 0.4, '#8c7a70');
-      box(b, x - 0.5, 2.1, z + 0.2, 4.4, 2.6, 0.08, '#cfc4b4'); box(b, x + 1.9, 2.9, z + 0.22, 0.9, 1.7, 0.08, '#b3a694'); box(b, x - 2, 2.1, z + 0.26, 1, 0.8, 0.08, '#8c7a70');
-      sign(scene, 'PYREEL', x - 0.3, 3.5, z + 0.34, '#cfc4b4', '#7d7068', 1.4);
+    pyreel({ x, z, d }) { // a phone playing a video ad, and a bar on the roof for each part of it: the one doing the work jumps
+      const f = z + d / 2, X = x + 1.5, Q = x - 2.1, cols = ['#ffc93c', '#ff8b3d', '#ff5d3a', '#ff7fc0', '#b37bff'], work = [2, 0.8, 1.4, 1.1, 1.7];
+      box(b, X, 0, z, 4.6, 3.2, d, '#4a2f78'); box(b, X, 3.2, z, 5, 0.4, d + 0.4, '#2e1c4f'); door(X + 1.1, f, '#ff5d3a', 1.2); win(X - 1, 0.9, f, 1.7, 1.2);
+      for (let i = 0; i < 6; i++) box(b, X - 1.92 + i * 0.77, 2.45, f + 0.45, 0.77, 0.4, 0.9, i % 2 ? '#1a1423' : '#fffdf5'); // clapperboard awning
+      box(b, Q, 0, f - 0.7, 3.4, 0.5, 1.8, '#2e1c4f'); box(b, Q, 0.7, f - 0.7, 2.8, 5.4, 0.8, '#f4f1ea'); box(b, Q, 0.5, f - 0.7, 2.5, 5.8, 0.8, '#f4f1ea'); box(b, Q, 0.8, f - 0.28, 2.44, 5.2, 0.1, '#1a1423');
+      const tex = canvasTex(48, 112, () => {}); plane(scene, tex, Q, 3.4, f - 0.14, 2.2, 4.95, true);
+      const bars = cols.map((c, i) => { const k = new Bucket(); box(k, 0, 0, 0, 0.66, 1, 0.9, c); const m = k.mesh(glowMat); m.castShadow = true; m.position.set(X - 1.72 + i * 0.86, 3.6, z - 0.1); scene.add(m); return m; });
+      const S = 1.8, part = (t) => Math.floor(t / S) % 5;
+      anim.push((t) => {
+        const n = part(t), into = (t / S) % 1;
+        bars.forEach((m, i) => { m.scale.y = work[i] * (i === n ? 1.2 + Math.abs(Math.sin(t * 7)) * 0.35 : 0.75); });
+        const k = Math.floor(t * 8); if (tex.userData.k === k) return; tex.userData.k = k;
+        const { g, w, h } = tex.userData, ink = '#1a1423', r = (c, ...a) => { g.fillStyle = c; g.fillRect(...a.map(Math.round)); }, say = (s, y, c = ink) => { g.fillStyle = c; g.fillText(s, Math.round((w - g.measureText(s).width) / 2), y); };
+        g.font = '20px "Jersey 10"'; r(cols[n], 0, 0, w, h); const up = Math.round(Math.sin(t * 9) * 2);
+        const shoe = (y) => { r('#fffdf5', 9, y, 12, 16); r('#fffdf5', 9, y + 8, 30, 10); r('#ff5d3a', 14, y + 8, 14, 4); r(ink, 8, y + 18, 32, 4); };
+        if (n === 0) { say('WAIT', 40 + up); say('!!!', 60 + up); }
+        else if (n === 1) shoe(36 + up);
+        else if (n === 2) { r('#ffffff66', 0, 66, w, 3); shoe(43 - Math.abs(Math.sin(t * 5)) * 16); }
+        else if (n === 3) { r('#fffdf5', 5, 28, 38, 34); say('5/5', 45); for (let i = 0; i < 5; i++) r('#ff8b3d', 8 + i * 7, 52, 5, 5); }
+        else { shoe(24); r(k % 4 < 2 ? '#fffdf5' : '#ffc93c', 4, 58, 40, 19); say('SHOP', 73); }
+        r(ink, 0, 90, w, 22); cols.forEach((c, i) => { const H = work[i] * 5.5; r(c, 3 + i * 9, 107 - H, 7, H); }); r('#fffdf5', 3 + (n + into) * 9, 92, 1, 18);
+        tex.needsUpdate = true;
+      });
+      sign(scene, 'PYREEL', X, 3.3, f + 0.3, '#1a1423', '#ffc93c', 0.95);
     },
   };
 
-  const lambert = patch(new THREE.MeshLambertMaterial({ vertexColors: true }));
+  const lambert = patch(new THREE.MeshLambertMaterial({ vertexColors: true })), glowMat = patch(new THREE.MeshBasicMaterial({ vertexColors: true }));
   for (const p of places) { make[p.id](p); block(p.x, p.z, p.w, p.d, p.h); p.door = { x: p.x, z: p.z + p.d / 2 + 1.1 }; }
 
   // Trees and bushes wherever there's free grass, thicker towards the edges.
   const near = (x, z, m) => places.some((p) => Math.abs(x - p.x) < p.w / 2 + m && z > p.z - p.d / 2 - m && z < p.z + p.d / 2 + m + 0.8);
   for (let j = 2; j < H - 2; j += 2) for (let i = 2; i < W - 2; i += 2) {
-    const x = i - W / 2 + 0.5, z = j - H / 2 + 0.5, c = coast(x, z), r = rnd(); if (c < 0.1 || pathAt(x, z) < 0.7 || near(x, z, 1.4) || places.some((p) => Math.abs(x - p.x) < 2 && z > p.z && z < p.z + p.d / 2 + 6)) continue; // keep the view of every door clear
+    const x = i - W / 2 + 0.5, z = j - H / 2 + 0.5, c = coast(x, z), r = rnd(); if (c < 0.1 || pathAt(x, z) < 0.7 || near(x, z, 1.4) || places.some((p) => Math.abs(x - p.x) < Math.max(2, p.w * 0.4) && z > p.z && z < p.z + p.d / 2 + (p.id === 'pyreel' ? 11 : 6))) continue; // keep the view of every door clear
     if (r < (c < 0.35 ? 0.62 : 0.13)) {
       const s = 0.85 + rnd() * 0.4, pine = rnd() > 0.55;
-      if (Math.abs(x - 2.2) < 1.5 && Math.abs(z - 12.5) < 1.5) continue; // this one stood right in front of E-Yong
+      if (Math.abs(x) < 6 && z > 9) continue; // the first thing you see is E-Yong, not a tree
       box(b, x, 0, z, 0.5, 1.1, 0.5, '#7a5233');
       if (pine) [[2.3, 0.9], [1.7, 1.9], [1, 2.9]].forEach(([w, y], k) => box(b, x, y * s, z, w * s, 1.05 * s, w * s, ['#2f7a4a', '#378a52', '#43a05f'][k]));
       else { box(b, x, 1 * s, z, 2.1 * s, 1.5 * s, 2.1 * s, '#4a9e4a'); box(b, x, 2.4 * s, z, 1.5 * s, 0.7 * s, 1.5 * s, '#5cb85c'); if (rnd() > 0.7) for (let q = 0; q < 3; q++) box(b, x - 0.6 + q * 0.6, (1.3 + (q % 2) * 0.5) * s, z + 1.06 * s, 0.25, 0.25, 0.1, '#ff5d3a'); }
@@ -291,13 +313,20 @@ export function buildTown(scene, places) {
   for (const z of [-1, 4.4, 10, 17]) for (const s of [-2.7, 2.7]) { if (z === 10 && s > 0) continue; box(b, s, 0, z, 0.2, 2.6, 0.2, '#3b2a33'); box(glow, s, 2.6, z, 0.5, 0.5, 0.5, '#ffe9a8'); box(b, s, 3.1, z, 0.7, 0.15, 0.7, '#3b2a33'); block(s, z, 1, 1, 2.6); }
 
   const main = b.mesh(lambert); scene.add(main);
-  const glowMat = patch(new THREE.MeshBasicMaterial({ vertexColors: true })); const gmesh = glow.mesh(glowMat); gmesh.castShadow = false; scene.add(gmesh);
+  const gmesh = glow.mesh(glowMat); gmesh.castShadow = false; scene.add(gmesh);
+
+  // One cartridge near each building, tucked round a side. They glow a little, so dusk doesn't hide them.
+  const carts = places.map((p, i) => {
+    const [x, z] = p.cart, k = new Bucket(), c = ['#ff5d3a', '#3a3f8f', '#2f6b52', '#e8643c', '#3c6e9e', '#3d7dff', '#7a2f4d', '#2f7a6b', '#b36a2e', '#8a5a34', '#e0563f', '#6b3fa8'][i % 12];
+    box(k, 0, 0, 0, 0.8, 0.72, 0.2, c); box(k, 0, 0.72, 0, 0.62, 0.14, 0.2, c); box(k, 0, 0.2, 0, 0.58, 0.44, 0.24, '#fffdf5'); box(k, 0, 0.28, 0, 0.34, 0.26, 0.28, '#ffc93c'); for (const s of [-0.2, 0, 0.2]) box(k, s, -0.06, 0, 0.12, 0.08, 0.14, '#ffd35c');
+    const g = k.mesh(glowMat); g.position.set(x, 0.5, z); scene.add(g); return { id: p.id, x, z, g };
+  });
 
   // Clouds
   const cb = []; for (let i = 0; i < 12; i++) { const k = new Bucket(), w = 6 + rnd() * 8; box(k, 0, 0, 0, w, 1.6, 4, '#ffffff'); box(k, w * 0.1, 1.4, 0, w * 0.55, 1.5, 3, '#ffffff'); const m = k.mesh(new THREE.MeshBasicMaterial({ vertexColors: true, fog: false })); m.castShadow = m.receiveShadow = false; const a = (i / 12) * 6.28; m.position.set(Math.cos(a) * 95, 24 + rnd() * 16, Math.sin(a) * 95); m.lookAt(0, m.position.y, 0); scene.add(m); cb.push(m); }
 
   return {
-    anim, glowMat, clouds: cb,
+    anim, glowMat, clouds: cb, carts, screen,
     height: (x, z) => { const k = idx(x, z); return k < 0 ? 99 : solid[k]; },
     free(x, z, r = 0.32) { for (const dx of [-r, r]) for (const dz of [-r, r]) { const k = idx(x + dx, z + dz); if (k < 0 || solid[k] > 0) return false; } return true; },
   };
