@@ -1,4 +1,4 @@
-/* Shared by the plain page and the essays: paper, ink, one yellow. Follows the device's light or dark setting. */
+/* Used by the essays, and as a base for the plain page: paper, ink, one yellow. Follows the device's light or dark setting. */
 .reading { --bg: #fffdf5; --fg: #1a1423; --soft: #5d5364; --rule: #ddd3bf; --hit: #ffc93c;
   box-sizing: border-box; background: var(--bg); color: var(--fg); font: 17px/1.55 "Schibsted Grotesk", system-ui, sans-serif; }
 @media (prefers-color-scheme: dark) { .reading { color-scheme: dark; --bg: #1a1423; --fg: #f4eee2; --soft: #b3a7ba; --rule: #43384f; } }

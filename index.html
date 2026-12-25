@@ -21,7 +21,7 @@
 <body>
 <div id="shell">
   <div class="side left con">
-    <button class="pill" id="bSelect" aria-label="Select: change the look"><span>SELECT</span></button>
+    <button class="pill" id="bSelect" title="L on a keyboard" aria-label="Select: change the look"><span>SELECT</span></button>
     <div class="dpad" id="dpad" role="img" aria-label="D-pad: walk, or move through a menu"><b></b><i class="u"></i><i class="r"></i><i class="d"></i><i class="l"></i></div>
     <div class="stick" id="stickL" role="img" aria-label="Left stick: walk"><i></i></div>
   </div>
@@ -31,6 +31,7 @@
       <header id="top">
         <button id="plainBtn">Plain page</button>
         <button id="mapBtn" aria-expanded="false">Go to…</button>
+        <button id="count" title="Cartridges found"></button>
         <button id="fullBtn">Full screen</button>
         <button id="lookBtn" aria-expanded="false">Change the look</button>
       </header>
@@ -38,18 +39,20 @@
       <aside id="look" class="win" hidden aria-label="Look"></aside>
       <div id="cam" aria-hidden="true"><span id="rec">REC</span><span id="tc"></span></div>
       <button id="prompt" hidden></button>
+      <p id="toast" role="status"></p>
+      <button id="quit" hidden aria-label="Stop playing">Quit</button>
       <section id="talk" class="win" hidden aria-live="polite"></section>
       <div class="glass con" aria-hidden="true"></div>
     </div>
     <div class="brand con" aria-hidden="true">CURILO</div>
   </div>
   <div class="side right con">
-    <button class="pill" id="bStart" aria-label="Start: places menu"><span>START</span></button>
+    <button class="pill" id="bStart" title="M on a keyboard" aria-label="Start: places menu"><span>START</span></button>
     <div class="abxy">
-      <button id="bX" class="x" aria-label="X: Mikey does a trick">X</button>
-      <button id="bY" class="y" aria-label="Y: change camera">Y</button>
-      <button id="bB" class="b" aria-label="B: back">B</button>
-      <button id="bA" class="a" aria-label="A: open">A</button>
+      <button id="bX" title="X on a keyboard" class="x" aria-label="X: Mikey does a trick">X</button>
+      <button id="bY" title="C on a keyboard" class="y" aria-label="Y: change camera">Y</button>
+      <button id="bB" title="Esc on a keyboard" class="b" aria-label="B: back">B</button>
+      <button id="bA" title="Enter on a keyboard" class="a" aria-label="A: open">A</button>
     </div>
     <div class="stick" id="stickR" role="img" aria-label="Right stick: look around"><i></i></div>
   </div>
@@ -64,7 +67,7 @@
 </section>
 
 <main id="plain" class="reading" hidden><!--plain--></main>
-<noscript><style>#shell, #back { display: none !important; } #plain { display: block !important; }</style></noscript>
+<noscript><style>#shell, #back { display: none !important; } #plain[hidden] { display: grid !important; } @media (max-width: 800px) { #plain[hidden] { display: block !important; } }</style></noscript>
 <div id="safe" aria-hidden="true"></div>
 <script type="module" src="/src/town/main.js"></script>
 </body>

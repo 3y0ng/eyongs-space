@@ -49,12 +49,12 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 #tc { position: absolute; right: 7%; bottom: 9%; }
 
 
-/* The plain page covers the town. Its type comes from reading.css. */
+/* The plain page covers the town. Its own look is in plain.css. */
 #plain { position: fixed; inset: 0; z-index: 20; overflow: auto; user-select: text; -webkit-user-select: text; }
 
-@media (min-width: 900px) { body.looking #talk { left: calc((100% - 350px) / 2); width: min(680px, calc(100% - 400px)); } body.looking #prompt { left: calc((100% - 350px) / 2); } }
+@media (min-width: 900px) { :root:not(.console) body.looking #talk { left: calc((100% - 350px) / 2); width: min(680px, calc(100% - 400px)); } :root:not(.console) body.looking #prompt { left: calc((100% - 350px) / 2); } }
 
-/* ---------- on a phone the page is a Curilo Pocket ----------
+/* ---------- the page is a Curilo Pocket ----------
    White on white like the real one, sticks lit in cyan, and red only ever on the A button.
    --u is 1% of the console's height, set in main.js, so everything scales with the shell. */
 .console { background: #2a2320; overscroll-behavior: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
@@ -63,7 +63,7 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
   border-radius: calc(var(--u) * 9); background: radial-gradient(120% 90% at 30% 0, #fff 0, #f8f6f1 45%, #e9e5dc 100%);
   box-shadow: inset 0 0 0 1px #cfc8ba, inset 0 3px 2px #fff, inset 3px 0 3px #fffc, inset 0 -7px 9px #a89c8640, inset -4px 0 6px #a89c8630; }
 .console.rotated #shell { transform-origin: 0 0; transform: translateX(var(--ch)) rotate(90deg); }
-.console.tryout #shell { left: calc((100vw - var(--cw)) / 2); top: calc((100vh - var(--ch)) / 2); }
+.console.table #shell { left: calc((100vw - var(--cw)) / 2); top: calc((100vh - var(--ch)) / 2); }
 
 #bezel { display: contents; }
 .console #bezel { display: grid; grid-template-rows: 1fr calc(var(--u) * 5.5); margin: calc(var(--u) * 3) 0; padding: calc(var(--u) * 2.4) calc(var(--u) * 2.4) 0; border-radius: calc(var(--u) * 3.4); background: linear-gradient(160deg, #26222b, #0d0b10 40%);
@@ -122,6 +122,12 @@ body.talking #talk .x { min-height: 40px; min-width: 40px; }
 .console .sel { outline: 3px solid var(--mark); outline-offset: -1px; } .console #map .sel { background: var(--mark); outline: 0; }
 .console #cam { font-size: 20px; }
 
+/* on a computer it lies on a yellow table, with bigger words */
+.console.desk { background: #ffc93c; } .console.desk body { background: #ffc93c; }
+.desk #shell { top: calc((100vh - var(--ch)) / 2 - 5px) !important; box-shadow: inset 0 0 0 1px #cfc8ba, inset 0 3px 2px #fff, inset 3px 0 3px #fffc, inset 0 -9px 12px #a89c8655, inset -4px 0 6px #a89c8630, 0 7px 0 #cdc4b3, 0 8px 0 1px #a89c86, 0 22px 26px -6px #7a4a0077; }
+.desk #screen { font-size: 21px; } .desk #talk { padding: 14px 18px 16px; } .desk #talk h1 { font-size: 30px; } .desk #talk h1 small, .desk #talk dl { font-size: 21px; } .desk #map button { font-size: 24px; min-height: 42px; } .desk #talk img { width: 110px; height: 140px; }
+.desk .side button, .desk .dpad { cursor: pointer; } .desk .stick { cursor: grab; }
+
 /* turn your phone */
 #turn { position: fixed; inset: 0; z-index: 15; display: grid; align-content: center; justify-items: center; gap: 10px; padding: 24px; text-align: center; background: #ffc93c; }
 #turn h1 { font: 30px/1.05 Bungee, sans-serif; margin: 34px 0 0; max-width: 9em; } #turn p { font-size: 23px; margin: 0 0 14px; max-width: 17em; text-wrap: balance; } #turn button { width: min(290px, 100%); min-height: 48px; }
@@ -133,3 +139,14 @@ body.talking #talk .x { min-height: 40px; min-width: 40px; }
 @keyframes turn { 0%, 22% { transform: rotate(90deg); } 55%, 88% { transform: none; } 100% { transform: rotate(90deg); } }
 @media (prefers-reduced-motion: reduce) { .mini { animation: none; } .dpad b { transition: none; } }
 #safe { position: fixed; visibility: hidden; pointer-events: none; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+
+/* the cartridge hunt, and the game it unlocks */
+.cart { display: inline-block; width: 15px; height: 17px; margin-right: 8px; vertical-align: -2px; background: linear-gradient(#fffdf5, #fffdf5) 50% 62%/7px 6px no-repeat, #ff5d3a; clip-path: polygon(0 18%, 14% 18%, 14% 0, 86% 0, 86% 18%, 100% 18%, 100% 100%, 0 100%); }
+.cart:not(.on) { background: #cfc4ae; }
+#talk .hunt { display: flex; align-items: center; margin-top: 10px; font-size: .85em; color: #7a5b1e; }
+#talk a.go { margin-right: 8px; } #talk button.go { font: inherit; cursor: pointer; }
+#toast { position: absolute; left: 50%; bottom: 74px; translate: -50% 12px; margin: 0; padding: 6px 14px; width: max-content; max-width: calc(100% - 24px); z-index: 4; background: var(--ink); color: var(--paper); opacity: 0; pointer-events: none; transition: opacity .2s, translate .2s; }
+#toast.on { opacity: 1; translate: -50% 0; }
+body.talking #toast { opacity: 0; }
+.playing :is(#top, #prompt, #talk, #cam, #toast) { display: none !important; }
+#quit { position: absolute; z-index: 5; top: calc(6px + env(safe-area-inset-top)); right: 6px; padding: 3px 8px; min-height: 32px; }

@@ -1,0 +1,32 @@
+/* The plain page: the town's map on the right (on top on a phone), the words beside it, on the colour of the sea. */
+#plain { --bg: #3b646b; --fg: #fffdf5; --soft: #bcd6d5; --rule: #6b9093; color-scheme: dark; font-size: 18px; line-height: 1.5; -webkit-font-smoothing: antialiased; display: grid; grid-template-columns: minmax(380px, 40%) 1fr; align-items: start; overflow-x: hidden; }
+#plain .words { padding: 0 clamp(24px, 4vw, 64px) 30vh; min-width: 0; }
+#plain .view { order: 2; position: sticky; top: 0; height: 100vh; height: 100dvh; overflow: hidden; mask-image: linear-gradient(90deg, transparent, #000 9%); }
+#plain .isle { position: absolute; left: 50%; top: 50%; width: max(118%, 125vh); aspect-ratio: 4/3; transform-origin: 0 0; transform: scale(1) translate(-50%, -49%); transition: transform 1.1s cubic-bezier(.5, 0, .15, 1); }
+#plain .isle img { display: block; width: 100%; height: auto; }
+#plain .isle a { position: absolute; width: 11%; height: 13%; translate: -50% -50%; }
+#plain #back { position: absolute; z-index: 1; top: calc(16px + env(safe-area-inset-top)); right: calc(16px + env(safe-area-inset-right)); background: #fffdf5; color: #1a1423; border-color: #1a1423; }
+#plain #back:hover { background: #ffc93c; }
+#plain :is(h1, h2) { font-family: "Jersey 10", ui-monospace, monospace; font-weight: 400; letter-spacing: 0; }
+#plain h1 { font-size: clamp(64px, 8vw, 120px); line-height: .82; margin: 0; }
+#plain h2 { font-size: 48px; line-height: 1; margin: 0 0 10px; color: #ffc93c; outline: 0; }
+#plain header { min-height: 88vh; display: flex; flex-direction: column; justify-content: center; gap: 18px; }
+#plain header p { font-size: 21px; line-height: 1.45; max-width: 26em; margin: 0; }
+#plain section { min-height: 62vh; display: flex; flex-direction: column; justify-content: center; transition: opacity .5s; }
+#plain section p { max-width: 32em; margin: 0; }
+#plain.live section:not(.on, :focus-within) { opacity: .6; }
+#plain dl { margin: 16px 0 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 18px; } #plain dt { color: var(--soft); } #plain dd { margin: 0; }
+#plain .go { margin-top: 18px; align-self: start; font-weight: 600; overflow-wrap: anywhere; }
+#plain ul { margin: 0; padding: 0; list-style: none; } #plain li { padding: 14px 0; border-top: 1px solid var(--rule); } #plain li a { font-weight: 600; }
+#plain .news { margin: 0; padding: 0; border: 0; } #plain .news label { font: 400 48px/1 "Jersey 10", ui-monospace, monospace; color: #ffc93c; } #plain input::placeholder { color: var(--soft); }
+#plain :is(a, button, input):focus-visible { outline-color: #ffc93c; }
+@media (max-width: 800px) {
+  #plain { display: block; }
+  #plain .view { height: 42vh; height: 42dvh; mask-image: none; z-index: 2; background: var(--bg); box-shadow: 0 6px 0 #1a142333; }
+  #plain .isle { width: max(108%, 54vh); }
+  #plain #back { top: calc(10px + env(safe-area-inset-top)); right: calc(10px + env(safe-area-inset-right)); }
+  #plain header { min-height: 0; padding: 36px 0 60px; } #plain h1 { font-size: 72px; }
+  #plain section { min-height: 46vh; scroll-margin-top: 42vh; }
+}
+@media (max-height: 480px) and (min-width: 801px) { #plain section { min-height: 90vh; } }
+@media (prefers-reduced-motion: reduce) { #plain :is(.isle, section) { transition: none; } }
