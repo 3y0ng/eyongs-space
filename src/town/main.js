@@ -188,8 +188,19 @@ press('bX', () => { if (!hop) hop = 1; });
 press('bY', () => { look.camera = OPTS.camera[(OPTS.camera.indexOf(look.camera) + 1) % OPTS.camera.length]; snapCam = true; applyLook(); });
 press('bStart', () => { const on = $('map').hidden; toggleLook(false); if (open) close(); showMap(on); if (on) pick($('map').querySelector('button')); });
 press('bSelect', () => { const on = $('look').hidden; showMap(false); if (open) close(); toggleLook(on); if (on) pick($('look').querySelector('button')); });
+// Phone browsers keep their bars unless a tap asks for full screen. Android allows it. iPhones mostly don't,
+// so there the button explains the home screen way, which opens without any bars.
+const root = document.documentElement, isFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+const enterFull = async () => { await (root.requestFullscreen || root.webkitRequestFullscreen).call(root); await screen.orientation.lock('landscape'); };
+const exitFull = () => (document.exitFullscreen || document.webkitExitFullscreen)?.call(document);
+$('fullBtn').onclick = async () => {
+  if (isFull()) return exitFull();
+  if (document.fullscreenEnabled || document.webkitFullscreenEnabled) { try { await enterFull(); } catch {} if (isFull()) return; }
+  show({ id: 'full', name: 'Full screen', when: '', text: 'This browser won\'t hide its bars for a website. Tap Share, choose "Add to Home Screen", then open the town from there and it fills the whole screen.', facts: [] });
+};
+for (const t of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(t, () => { root.classList.toggle('full', isFull()); $('fullBtn').textContent = isFull() ? 'Exit full screen' : 'Full screen'; resize(); });
 $('force').onclick = async () => { // Android can turn itself in full screen; iPhones can't, so the shell is drawn sideways
-  try { await document.documentElement.requestFullscreen(); await screen.orientation.lock('landscape'); } catch { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); }
+  try { await enterFull(); } catch { if (isFull()) exitFull(); }
   forced = true; snapCam = true; resize();
 };
 $('turnPlain').onclick = () => plain(true);
