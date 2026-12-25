@@ -1,0 +1,10 @@
+{
+  "name": "E-Yong's Space",
+  "short_name": "E-Yong's Space",
+  "start_url": "/",
+  "scope": "/",
+  "display": "fullscreen",
+  "background_color": "#1a1423",
+  "theme_color": "#1a1423",
+  "icons": [{ "src": "/favicon.png", "sizes": "1080x1080", "type": "image/png" }]
+}
