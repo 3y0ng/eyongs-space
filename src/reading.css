@@ -1,0 +1,34 @@
+/* Shared by the plain page and the essays: paper, ink, one yellow. Follows the device's light or dark setting. */
+.reading { --bg: #fffdf5; --fg: #1a1423; --soft: #5d5364; --rule: #ddd3bf; --hit: #ffc93c;
+  box-sizing: border-box; background: var(--bg); color: var(--fg); font: 17px/1.55 "Schibsted Grotesk", system-ui, sans-serif; }
+@media (prefers-color-scheme: dark) { .reading { color-scheme: dark; --bg: #1a1423; --fg: #f4eee2; --soft: #b3a7ba; --rule: #43384f; } }
+.reading *, .reading *::before { box-sizing: border-box; }
+.reading .in { max-width: 700px; margin: 0 auto; padding: 32px 22px 90px; }
+.reading a { color: inherit; text-underline-offset: 3px; }
+.reading h1 { font-size: 36px; line-height: 1.1; font-weight: 800; letter-spacing: -.02em; margin: 40px 0 14px; text-wrap: balance; }
+.reading h2 { font-size: 21px; line-height: 1.25; margin: 44px 0 4px; }
+.reading h3 { font-size: 17px; margin: 22px 0 2px; }
+.reading p { margin: 0 0 8px; max-width: 62ch; }
+.reading .facts { margin: 6px 0; padding: 0; list-style: none; color: var(--soft); }
+.reading .soft { color: var(--soft); }
+.reading .btn { display: inline-block; font: 600 16px/1.4 "Schibsted Grotesk", system-ui, sans-serif; color: var(--fg); background: var(--bg); border: 2px solid var(--fg); padding: 7px 12px; min-height: 40px; text-decoration: none; cursor: pointer; }
+.reading .btn:hover { background: var(--hit); color: #1a1423; }
+.reading .btn:disabled { opacity: .5; }
+.reading :is(a, button, input):focus-visible { outline: 3px solid #3d7dff; outline-offset: 2px; }
+
+.reading .list { margin: 12px 0 0; padding: 0; list-style: none; }
+.reading .list li { padding: 18px 0; border-top: 1px solid var(--rule); }
+.reading .list a { font-size: 21px; font-weight: 800; line-height: 1.2; }
+.reading .list p { margin: 6px 0 4px; }
+
+.reading .essay { font-size: 18px; line-height: 1.7; }
+.reading .essay p, .reading .essay ul { margin: 0 0 22px; max-width: 65ch; }
+.reading .essay ul { padding-left: 22px; } .reading .essay li { margin-bottom: 10px; }
+.reading .essay h2 { font-size: 24px; margin: 44px 0 12px; }
+.reading .essay .lead { font-size: 21px; line-height: 1.45; color: var(--soft); margin-bottom: 36px; }
+
+.reading .news { margin-top: 64px; padding-top: 24px; border-top: 2px solid var(--fg); }
+.reading .news div { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.reading .news input { flex: 1 1 200px; max-width: 320px; min-height: 40px; padding: 7px 12px; font: inherit; font-size: 16px; color: var(--fg); background: transparent; border: 2px solid var(--fg); }
+.reading .news label { font-weight: 600; } .reading .news output { display: block; min-height: 1.6em; margin-top: 8px; }
+.progress { position: fixed; top: 0; left: 0; height: 3px; background: #ff5d3a; z-index: 1; }

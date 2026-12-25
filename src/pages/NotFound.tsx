@@ -1,24 +1,10 @@
-import { useLocation } from "react-router-dom";
-import { useEffect } from "react";
+import Page from "@/components/Page";
 
-const NotFound = () => {
-  const location = useLocation();
-
-  useEffect(() => {
-    console.error("404 Error: User attempted to access non-existent route:", location.pathname);
-  }, [location.pathname]);
-
-  return (
-    <div className="flex min-h-screen items-center justify-center px-6">
-      <div className="glass rounded-2xl px-12 py-10 text-center">
-        <h1 className="mb-4 font-display text-5xl">404</h1>
-        <p className="relative z-[2] mb-4 text-xl text-muted-foreground">Oops! Page not found</p>
-        <a href="/" className="relative z-[2] text-primary underline hover:text-primary/90">
-          Return to Home
-        </a>
-      </div>
-    </div>
-  );
-};
+const NotFound = () => (
+  <Page title="Page not found">
+    <h1>There's nothing at this address.</h1>
+    <p>The town is still there, and so is the <a href="/?plain">plain page</a> with everything on it.</p>
+  </Page>
+);
 
 export default NotFound;

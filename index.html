@@ -2,30 +2,64 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <link rel="icon" href="/favicon.png" type="image/png">
-    <!-- TODO: Set the document title to the name of your application -->
-    <title>E-Yong&#39;s Space</title>
-    <meta name="description" content="what I&#39;m working on + thinking about">
-    <meta name="author" content="Lovable" />
+    <title>E-Yong's Space</title>
+    <meta name="description" content="what I'm working on + thinking about">
+    <meta name="author" content="E-Yong Lee">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="E-Yong's Space">
+    <meta property="og:description" content="what I'm working on + thinking about">
+    <meta property="og:image" content="https://eyonglee.com/og.jpg">
+    <meta name="twitter:card" content="summary_large_image">
+  </head>
+<body>
+<div id="shell">
+  <div class="side left con">
+    <button class="pill" id="bSelect" aria-label="Select: change the look"><span>SELECT</span></button>
+    <div class="dpad" id="dpad" role="img" aria-label="D-pad: walk, or move through a menu"><b></b><i class="u"></i><i class="r"></i><i class="d"></i><i class="l"></i></div>
+    <div class="stick" id="stickL" role="img" aria-label="Left stick: walk"><i></i></div>
+  </div>
+  <div id="bezel">
+    <div id="screen">
+      <canvas id="c" aria-label="A small town you can walk around. Each building is one of E-Yong's projects. The same information is in the plain page."></canvas>
+      <header id="top">
+        <button id="plainBtn">Plain page</button>
+        <button id="mapBtn" aria-expanded="false">Go to…</button>
+        <button id="lookBtn" aria-expanded="false">Change the look</button>
+      </header>
+      <nav id="map" class="win" hidden aria-label="Places"></nav>
+      <aside id="look" class="win" hidden aria-label="Look"></aside>
+      <div id="cam" aria-hidden="true"><span id="rec">REC</span><span id="tc"></span></div>
+      <button id="prompt" hidden></button>
+      <section id="talk" class="win" hidden aria-live="polite"></section>
+      <div class="glass con" aria-hidden="true"></div>
+    </div>
+    <div class="brand con" aria-hidden="true">CURILO</div>
+  </div>
+  <div class="side right con">
+    <button class="pill" id="bStart" aria-label="Start: places menu"><span>START</span></button>
+    <div class="abxy">
+      <button id="bX" class="x" aria-label="X: Mikey does a trick">X</button>
+      <button id="bY" class="y" aria-label="Y: change camera">Y</button>
+      <button id="bB" class="b" aria-label="B: back">B</button>
+      <button id="bA" class="a" aria-label="A: open">A</button>
+    </div>
+    <div class="stick" id="stickR" role="img" aria-label="Right stick: look around"><i></i></div>
+  </div>
+</div>
 
-    <!-- TODO: Update og:title to match your application name -->
-    
-    
-    <meta property="og:type" content="website" />
-    
+<section id="turn" hidden aria-label="Turn your phone sideways">
+  <div class="mini" aria-hidden="true"><s class="cross"></s><s class="ring one"></s><s class="face"></s><s class="ring two"></s><s class="dots"></s></div>
+  <h1>Turn your phone sideways</h1>
+  <p>It becomes a little console, and you can walk around my town with it.</p>
+  <button id="force">My screen won't rotate</button>
+  <button id="turnPlain">Read the plain page instead</button>
+</section>
 
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:site" content="@Lovable" />
-    
-    <meta property="og:title" content="E-Yong&#39;s Space">
-  <meta name="twitter:title" content="E-Yong&#39;s Space">
-  <meta property="og:description" content="what I&#39;m working on + thinking about">
-  <meta name="twitter:description" content="what I&#39;m working on + thinking about">
-</head>
-
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
-  </body>
+<main id="plain" class="reading" hidden><!--plain--></main>
+<noscript><style>#shell, #back { display: none !important; } #plain { display: block !important; }</style></noscript>
+<div id="safe" aria-hidden="true"></div>
+<script type="module" src="/src/town/main.js"></script>
+</body>
 </html>
