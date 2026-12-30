@@ -12,7 +12,7 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 /* Windows are drawn like the message boxes in a handheld game: a double line, square corners, no shadow. */
 .win { position: absolute; background: var(--paper); border: 3px solid var(--ink); outline: 3px solid var(--paper); box-shadow: 0 0 0 6px var(--ink); }
 
-#top { position: absolute; top: calc(12px + env(safe-area-inset-top)); left: 12px; right: 12px; display: flex; gap: 8px; z-index: 5; pointer-events: none; }
+#top { position: absolute; top: calc(12px + env(safe-area-inset-top)); left: 12px; right: 12px; display: flex; flex-wrap: wrap; gap: 8px; z-index: 5; pointer-events: none; }
 #top button { pointer-events: auto; }
 #lookBtn { margin-left: auto; }
 #map { top: 72px; left: 20px; padding: 8px; z-index: 6; display: grid; max-height: calc(100% - 200px); overflow: auto; }
@@ -28,6 +28,12 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .row .opts { display: flex; flex-wrap: wrap; gap: 4px; }
 .row .opts button { padding: 1px 7px; min-height: 30px; font-size: 18px; }
 .row input[type=range] { width: 100%; accent-color: var(--ink); height: 28px; }
+#help { top: 72px; left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100% - 40px); max-height: calc(100% - 100px); overflow: auto; padding: 12px 16px; z-index: 6; }
+#help table { border-collapse: collapse; } #help :is(th, td) { padding: 4px 20px 4px 0; text-align: left; font-weight: 400; vertical-align: baseline; } #help tr:first-child th { color: #7a5b1e; padding-bottom: 8px; } #help tr:first-child th:last-child { padding-right: 44px; }
+#help th { white-space: nowrap; }
+#help kbd { font: inherit; display: inline-block; min-width: 1.5em; padding: 0 7px; text-align: center; background: var(--ink); color: var(--paper); } #help kbd.a { background: #ff5d3a; }
+#help .x { position: absolute; top: 8px; right: 8px; border: 0; min-height: 36px; padding: 2px 10px; }
+:root:not(.console) #help .b, .console:not(.desk) #help .k, .desk #help .t { display: none; }
 #look .foot { display: flex; gap: 6px; margin-top: 14px; }
 
 #talk { left: 50%; bottom: calc(22px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(720px, calc(100% - 36px)); padding: 16px 20px 18px; z-index: 4; display: flex; gap: 18px; max-height: 56vh; overflow: auto; }
@@ -119,13 +125,25 @@ body.talking #talk .x { min-height: 40px; min-width: 40px; }
 .console #prompt { bottom: 12px; padding: 4px 10px; min-height: 36px; } .console #prompt kbd { background: #ff5d3a; border-radius: 50%; padding: 1px 8px; }
 .console #map { top: 12px; left: 12px; right: 12px; max-height: calc(100% - 24px); grid-template-columns: 1fr 1fr; padding: 6px; } .console #map button { padding: 3px 8px; min-height: 34px; }
 .console #look { top: 12px; left: 12px; right: 12px; width: auto; max-height: calc(100% - 24px); padding: 10px 12px; }
+.console #help { top: 50%; transform: translate(-50%, -50%); max-width: calc(100% - 24px); max-height: calc(100% - 24px); padding: 8px 12px; } .console #help :is(th, td) { padding: 2px 14px 2px 0; } .console #help tr:first-child th { padding-bottom: 4px; } .console #help .x { top: 2px; right: 2px; min-height: 32px; background: none; }
 .console .sel { outline: 3px solid var(--mark); outline-offset: -1px; } .console #map .sel { background: var(--mark); outline: 0; }
 .console #cam { font-size: 20px; }
 
 /* on a computer it lies on a yellow table, with bigger words */
 .console.desk { background: #ffc93c; } .console.desk body { background: #ffc93c; }
 .desk #shell { top: calc((100vh - var(--ch)) / 2 - 5px) !important; box-shadow: inset 0 0 0 1px #cfc8ba, inset 0 3px 2px #fff, inset 3px 0 3px #fffc, inset 0 -9px 12px #a89c8655, inset -4px 0 6px #a89c8630, 0 7px 0 #cdc4b3, 0 8px 0 1px #a89c86, 0 22px 26px -6px #7a4a0077; }
-.desk #screen { font-size: 21px; } .desk #talk { padding: 14px 18px 16px; } .desk #talk h1 { font-size: 30px; } .desk #talk h1 small, .desk #talk dl { font-size: 21px; } .desk #map button { font-size: 24px; min-height: 42px; } .desk #talk img { width: 110px; height: 140px; }
+/* laid out from the front view in the Curilo Pocket manual: 4:3 screen, even black border, sticks low, Select and Start tucked in by the screen */
+.desk #shell { border-radius: calc(var(--u) * 10); }
+.desk #bezel { grid-template-rows: 1fr calc(var(--u) * 6.4); margin: calc(var(--u) * 6.8) 0 calc(var(--u) * 8.5); padding: calc(var(--u) * 6.4) calc(var(--u) * 6.4) 0; border-radius: calc(var(--u) * 2); }
+.desk .side { display: block; position: relative; padding: 0; }
+.desk .side > * { position: absolute; translate: -50% -50%; margin: 0 !important; }
+.desk .side.right > * { translate: 50% -50%; }
+.desk .dpad { width: calc(var(--u) * 33); left: calc(var(--u) * 21.6); top: calc(var(--u) * 31.3); }
+.desk .abxy { width: calc(var(--u) * 33); right: calc(var(--u) * 22); top: calc(var(--u) * 32); }
+.desk .stick { width: calc(var(--u) * 29); top: calc(var(--u) * 71); } .desk #stickL { left: calc(var(--u) * 21.6); } .desk #stickR { right: calc(var(--u) * 21.4); }
+.desk .pill { width: calc(var(--u) * 9); height: calc(var(--u) * 4); top: calc(var(--u) * 53); } .desk #bSelect { left: calc(var(--u) * 36.8); } .desk #bStart { right: calc(var(--u) * 36.4); }
+.desk .pill::before { inset: calc(var(--u) * -4) -4px -6px; } .desk .pill span { top: auto; bottom: calc(100% + var(--u) * 1); font-size: max(8px, calc(var(--u) * 1.9)); }
+.desk #screen { font-size: clamp(16px, calc(var(--u) * 3), 24px); } .desk #talk { padding: 14px 18px 16px; } .desk #talk h1 { font-size: 1.4em; } .desk #talk h1 small, .desk #talk dl { font-size: 1em; } .desk #talk p { font-size: 1.1em; } .desk #talk .hunt { font-size: .95em; } .desk #map button { font-size: 1.1em; min-height: 1.9em; } .desk #talk img { width: calc(var(--u) * 15); height: calc(var(--u) * 19); }
 .desk .side button, .desk .dpad { cursor: pointer; } .desk .stick { cursor: grab; }
 
 /* turn your phone */
@@ -148,5 +166,5 @@ body.talking #talk .x { min-height: 40px; min-width: 40px; }
 #toast { position: absolute; left: 50%; bottom: 74px; translate: -50% 12px; margin: 0; padding: 6px 14px; width: max-content; max-width: calc(100% - 24px); z-index: 4; background: var(--ink); color: var(--paper); opacity: 0; pointer-events: none; transition: opacity .2s, translate .2s; }
 #toast.on { opacity: 1; translate: -50% 0; }
 body.talking #toast { opacity: 0; }
-.playing :is(#top, #prompt, #talk, #cam, #toast) { display: none !important; }
+.playing :is(#top, #help, #prompt, #talk, #cam, #toast) { display: none !important; }
 #quit { position: absolute; z-index: 5; top: calc(6px + env(safe-area-inset-top)); right: 6px; padding: 3px 8px; min-height: 32px; }
