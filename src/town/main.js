@@ -95,17 +95,18 @@ const tri = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), post); tri.frustumCull
 
 const V = { w: 1, h: 1, con: false, rot: false, turn: false }, touch = matchMedia('(pointer: coarse)');
 let forced = false;
+const POCKET = 1.957; // width over height of the real Curilo Pocket, measured from the front view in its manual
 // The page is a console everywhere, except in a desktop window too narrow to fit one. Phones held upright get asked to turn; if the phone's rotation is
 // locked, the shell is drawn sideways instead, so turning the phone by hand still works.
 function layout() {
   const w = innerWidth, h = innerHeight, tall = h > w, root = document.documentElement;
-  const desk = !touch.matches; V.con = !desk || (w >= 760 && w > h * 1.15); V.rot = V.con && tall && forced; V.turn = V.con && tall && !forced; V.touch = !desk;
+  const desk = !touch.matches; V.con = !desk || (w >= 900 && w > h * 1.15); V.rot = V.con && tall && forced; V.turn = V.con && tall && !forced; V.touch = !desk;
   root.classList.toggle('console', V.con); root.classList.toggle('rotated', V.rot); $('turn').hidden = !V.turn;
   let cw = V.rot ? h : w, ch = V.rot ? w : h; const big = V.con && !V.rot && (desk || cw > 1000 || ch > 520); root.classList.toggle('table', big); root.classList.toggle('desk', V.con && desk);
-  if (big && desk) { cw = w - 48; ch = Math.min(h - 56, cw / 1.95); cw = Math.min(cw, ch * 2.1); } // as big as the window allows, so the town keeps most of it
+  if (big && desk) { ch = Math.min(h - 56, (w - 48) / POCKET); cw = ch * POCKET; } // the real shape, as big as the window allows
   else if (big) { const k = Math.min(cw / 844, ch / 390, 1.7); cw = Math.round(844 * k); ch = Math.round(390 * k); }
   const cs = getComputedStyle($('safe')), px = (v) => parseFloat(v) || 0, sL = big ? 0 : V.rot ? px(cs.paddingTop) : px(cs.paddingLeft), sR = big ? 0 : V.rot ? px(cs.paddingBottom) : px(cs.paddingRight);
-  const side = desk ? ch * 0.3 : Math.min(ch * 0.44, cw * 0.225), u = Math.min(ch, side / 0.42) / 100; // --u shrinks with the side panels on squarer screens
+  const side = desk ? ch * 0.43 : Math.min(ch * 0.44, cw * 0.225), u = desk ? ch / 100 : Math.min(ch, side / 0.42) / 100; // --u shrinks with the side panels on squarer screens
   for (const [k, v] of Object.entries({ cw, ch, sl: side + sL * 0.7, sr: side + sR * 0.7, u, safeL: sL * 0.7, safeR: sR * 0.7 })) root.style.setProperty('--' + k, v + 'px');
 }
 // Pointer position inside an element, whichever way round the shell is drawn.
@@ -143,8 +144,9 @@ addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey || !$('plain').hidden) { if (e.key === 'Escape') plain(false); return; }
   const k = e.key.toLowerCase(), t = e.target;
   if (game.on && (k === 'escape' || KEY[k])) { e.preventDefault(); if (k === 'escape') return quitGame(); if (e.repeat) return; const v = { u: [0, -1], d: [0, 1], l: [-1, 0], r: [1, 0] }[KEY[k]]; rock(...v); return played(game.pick(...v)); }
-  if (k === 'escape') { $('bB').classList.add('down'); if (open) return close(); $('map').hidden = true; $('mapBtn').setAttribute('aria-expanded', false); return toggleLook(false); }
+  if (k === 'escape') { $('bB').classList.add('down'); if (open) return close(); toggleHelp(false); showMap(false); return toggleLook(false); }
   if (t.matches?.('input')) return;
+  if ((k === 'h' || k === '?') && !e.repeat && !game.on) return toggleHelp($('help').hidden);
   if (V.con && menu() && k.startsWith('arrow')) { e.preventDefault(); rock(...{ u: [0, -1], d: [0, 1], l: [-1, 0], r: [1, 0] }[KEY[k]]); return moveSel(...{ u: [0, -1], d: [0, 1], l: [-1, 0], r: [1, 0] }[KEY[k]]); }
   if (KEY[k]) { keys.add(k); goal = null; e.preventDefault(); walkOff(); return rockKeys(); }
   const b = k === 'enter' || k === ' ' || k === 'e' ? 'bA' : { x: 'bX', c: 'bY', m: 'bStart', l: 'bSelect' }[k];
@@ -199,10 +201,12 @@ hold($('dpad'), (e) => {
   if (menu()) return moveSel(dx, dy); sticks.D = { x: dx, y: dy }; blend();
 }, () => { dir = ''; rock(0, 0); sticks.D = { x: 0, y: 0 }; blend(); });
 const press = (id, fn) => { const el = $(id); hold(el, (e, first) => { if (first) { el.classList.add('down'); buzz(); } }, () => el.classList.remove('down')); el.addEventListener('click', (e) => { fn(); if (e.detail) el.blur(); }); };
-const showMap = (on) => { $('map').hidden = !on; $('mapBtn').setAttribute('aria-expanded', on); };
+const toggleHelp = (on) => { if (on) { showMap(false); toggleLook(false); close(); } $('help').hidden = !on; $('helpBtn').setAttribute('aria-expanded', on); };
+$('helpBtn').onclick = () => toggleHelp($('help').hidden); $('help').querySelector('.x').onclick = () => toggleHelp(false);
+const showMap = (on) => { if (on) toggleHelp(false); $('map').hidden = !on; $('mapBtn').setAttribute('aria-expanded', on); };
 let hop = 0;
 press('bA', () => { if (game.on) return played(game.pick(1, 0)); const m = menu(); if (!m) act(); else if (m.contains(sel)) sel.click(); else moveSel(0, 0); });
-press('bB', () => { if (game.on) return played(game.pick(0, 1)); if (menu()) { showMap(false); toggleLook(false); } else if (open) close(); });
+press('bB', () => { if (game.on) return played(game.pick(0, 1)); if (menu()) { showMap(false); toggleLook(false); } else if (open) close(); else toggleHelp(false); });
 press('bX', () => { if (game.on) return played(game.pick(0, -1)); if (!hop) hop = 1; });
 press('bY', () => { if (game.on) return played(game.pick(-1, 0)); look.camera = OPTS.camera[(OPTS.camera.indexOf(look.camera) + 1) % OPTS.camera.length]; snapCam = true; applyLook(); });
 press('bStart', () => { if (game.on) return quitGame(); const on = $('map').hidden; toggleLook(false); if (open) close(); showMap(on); if (on) pick($('map').querySelector('button')); });
@@ -224,11 +228,11 @@ $('force').onclick = async () => { // Android can turn itself in full screen; iP
 };
 $('turnPlain').onclick = () => plain(true);
 addEventListener('contextmenu', (e) => { if (V.touch) e.preventDefault(); });
-const act = () => { if (open && all() && (open.play || open === curilo)) startGame(); else if (open) close(); else if (near) show(near); };
+const act = () => { if (!$('help').hidden) toggleHelp(false); else if (open && all() && (open.play || open === curilo)) startGame(); else if (open) close(); else if (near) show(near); };
 $('prompt').onclick = act;
 
 // Walking away closes a message, except in the moment after the last cartridge, when you're still running.
-let stay = 0; const walkOff = () => { if (open && T > stay) close(); };
+let stay = 0; const walkOff = () => { if (!$('help').hidden) toggleHelp(false); if (open && T > stay) close(); };
 const cart = (on) => `<i class="cart${on ? ' on' : ''}" aria-hidden="true"></i>`;
 function drawCount() {
   $('count').innerHTML = all() ? `${cart(true)}Play` : `${cart(true)}${found.size}/${places.length}`; $('count').setAttribute('aria-label', all() ? 'Play the times tables game' : `${found.size} of ${places.length} cartridges found. Open the list of places`);
@@ -243,7 +247,7 @@ function collect(c) {
 }
 let mine = null; // the visitor's own look, put back after the game
 function startGame() {
-  if (open !== curilo) goTo(curilo); close(); showMap(false); toggleLook(false); keys.clear(); goal = null;
+  if (open !== curilo) goTo(curilo); close(); showMap(false); toggleLook(false); toggleHelp(false); keys.clear(); goal = null;
   game.open(); mine = look; look = { ...base, light: mine.light, pixels: 'fine' }; town.screen.busy = true; document.body.classList.add('playing'); $('quit').hidden = false; applyLook(); snapCam = mine.camera !== 'follow';
 }
 function quitGame() { if (!game.on) return; game.stop(); town.screen.busy = false; look = mine; document.body.classList.remove('playing'); $('quit').hidden = true; snapCam = true; applyLook(); near = curilo; }
@@ -252,7 +256,7 @@ function tapGame(x, y) { const r = new THREE.Raycaster(); r.setFromCamera(new TH
 $('quit').onclick = quitGame; $('count').onclick = () => all() ? startGame() : showMap($('map').hidden);
 
 function show(p) {
-  open = p; $('prompt').hidden = true; document.body.classList.add('talking');
+  toggleHelp(false); open = p; $('prompt').hidden = true; document.body.classList.add('talking');
   $('talk').innerHTML = `${p.photo ? `<img src="${p.photo}" alt="E-Yong sitting on the Bund in Shanghai at night">` : ''}<div class="body"><h1>${esc(p.name)}${p.when ? `<small>${esc(p.when)}</small>` : ''}</h1><p>${esc(p.text)}</p>${p.facts.length ? `<dl>${p.facts.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>` : ''}${p.link ? `<a class="go" href="${p.link[1]}" ${p.link[1].startsWith("/") ? "" : 'target="_blank" rel="noopener"'}>${esc(p.link[0])}</a>` : ''}${all() && (p.play || p === curilo) ? '<button class="go play">Play the times tables game</button>' : ''}${p.cart && !all() ? `<p class="hunt">${cart(found.has(p.id))}${found.has(p.id) ? 'Cartridge found' : 'There\'s a cartridge hidden nearby'}</p>` : ''}</div><button class="x" aria-label="Close">X</button>`;
   $('talk').hidden = false; $('talk').querySelector('.x').onclick = close; $('talk').querySelector('.play')?.addEventListener('click', startGame);
 }
@@ -262,8 +266,8 @@ function goTo(p) { const d = p.door || { x: p.x - 1.6, z: p.z }; P.x = d.x; P.z 
 // ---------- panels ----------
 drawCount();
 $('map').onclick = (e) => { const b = e.target.closest('button'); if (b) { $('map').hidden = true; $('mapBtn').setAttribute('aria-expanded', false); goTo([hello, ...places][b.dataset.i]); } };
-$('mapBtn').onclick = () => { $('map').hidden = !$('map').hidden; $('mapBtn').setAttribute('aria-expanded', !$('map').hidden); };
-const toggleLook = (on) => { $('look').hidden = !on; document.body.classList.toggle('looking', on); $('lookBtn').setAttribute('aria-expanded', on); };
+$('mapBtn').onclick = () => showMap($('map').hidden);
+const toggleLook = (on) => { if (on) toggleHelp(false); $('look').hidden = !on; document.body.classList.toggle('looking', on); $('lookBtn').setAttribute('aria-expanded', on); };
 $('lookBtn').onclick = () => toggleLook($('look').hidden);
 $('look').innerHTML = `<h2>Start from</h2><div id="presets">${Object.keys(PRESETS).map((k) => `<button data-preset="${k}">${k}</button>`).join('')}</div><h2>Then stack</h2>
 ${Object.entries({ camera: 'Camera', light: 'Light', palette: 'Colours', pixels: 'Pixels' }).map(([k, n]) => `<div class="row"><span>${n}</span><div class="opts">${OPTS[k].map((o) => `<button data-k="${k}" data-v="${o}">${o}</button>`).join('')}</div></div>`).join('')}

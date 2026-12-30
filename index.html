@@ -32,11 +32,27 @@
         <button id="plainBtn">Plain page</button>
         <button id="mapBtn" aria-expanded="false">Go to…</button>
         <button id="count" title="Cartridges found"></button>
+        <button id="helpBtn" title="H on a keyboard" aria-expanded="false">Controls</button>
         <button id="fullBtn">Full screen</button>
         <button id="lookBtn" aria-expanded="false">Change the look</button>
       </header>
       <nav id="map" class="win" hidden aria-label="Places"></nav>
       <aside id="look" class="win" hidden aria-label="Look"></aside>
+      <section id="help" class="win" hidden aria-label="Controls">
+        <table>
+          <tr><th scope="col">Controls</th><th scope="col" class="k">Keyboard and mouse</th><th scope="col" class="b">Console</th></tr>
+          <tr><th scope="row">Walk</th><td class="k">Arrows or WASD, or click the ground</td><td class="b">D-pad or left stick<span class="t">, or tap the ground</span></td></tr>
+          <tr><th scope="row">Look around</th><td class="k">Drag the town</td><td class="b">Right stick<span class="t">, or drag the town</span></td></tr>
+          <tr><th scope="row">Open or close</th><td class="k"><kbd>Enter</kbd></td><td class="b"><kbd class="a">A</kbd></td></tr>
+          <tr><th scope="row">Go back</th><td class="k"><kbd>Esc</kbd></td><td class="b"><kbd>B</kbd></td></tr>
+          <tr><th scope="row">Change camera</th><td class="k"><kbd>C</kbd></td><td class="b"><kbd>Y</kbd></td></tr>
+          <tr><th scope="row">Mikey does a trick</th><td class="k"><kbd>X</kbd></td><td class="b"><kbd>X</kbd></td></tr>
+          <tr><th scope="row">Places</th><td class="k"><kbd>M</kbd></td><td class="b"><kbd>START</kbd></td></tr>
+          <tr><th scope="row">Change the look</th><td class="k"><kbd>L</kbd></td><td class="b"><kbd>SELECT</kbd></td></tr>
+          <tr class="k"><th scope="row">Show this list</th><td><kbd>H</kbd></td><td class="b"></td></tr>
+        </table>
+        <button class="x" aria-label="Close">X</button>
+      </section>
       <div id="cam" aria-hidden="true"><span id="rec">REC</span><span id="tc"></span></div>
       <button id="prompt" hidden></button>
       <p id="toast" role="status"></p>
